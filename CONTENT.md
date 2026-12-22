@@ -7,6 +7,7 @@ a shared one. You name the archive and list what goes in; the project may be in 
 ```toml
 [[toolchains.pack.archives]]
 name = "app-{version}-{os}-{arch}"
+format = "tar.gz"
 files = [
   { path = "include" },
   { path = "LICENSE" },
@@ -27,9 +28,9 @@ release uploads what is already there. A program stays a program and a symbolic 
 
 ## It refuses rather than guesses
 
-A file that is not there, two files that would get one name, a name that leads out of the archive's
-folder, a link whose target is not packed and a selection that is empty each stop the task with a
-message naming the file.
+A file that is not there, two files that would get one name on some system, a name that leads out of the
+archive's folder, a link whose target is not packed and a selection that is empty each stop the task
+with a message naming the file. A stopped task leaves no archive behind, not even an earlier one.
 
 ## Where the rest is
 
