@@ -87,7 +87,7 @@ local function with_directories(members, top)
       added[folder] = true
     end
     all[#all + 1] = { kind = member.kind, place = place, size = member.size, target = member.target,
-                       source = member.source }
+                       source = member.source, shown = member.shown }
   end
   table.sort(all, function(one, other) return one.place < other.place end)
   return all

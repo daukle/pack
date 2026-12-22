@@ -39,6 +39,7 @@ return {
   takes("a link through the archive's own folder", { { "l", "../app/a" }, { "a" } }),
   takes("a link out of a linked folder", { { "l", "now/../a" }, { "now", "x/one" }, { "x/one/b" }, { "x/a" } }),
   refuses("a link above the archive", { { "l", "../../files/app/a" }, { "a" } }, NOWHERE),
+  refuses("a link to the folder the archive is unpacked into", { { "t/l", "sub/../../.." }, { "t/sub/a" } }, NOWHERE),
   refuses("a link to nothing", { { "l", "b" }, { "a" } }, '"d/l" is a link to "b", ' .. NOWHERE),
   refuses("a link from the root", { { "l", "/a" }, { "a" } }, NOWHERE),
   refuses("a link on a drive", { { "l", "C:/a" }, { "a" } }, NOWHERE),

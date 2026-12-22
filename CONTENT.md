@@ -30,7 +30,8 @@ release uploads what is already there. A program stays a program and a symbolic 
 
 A file that is not there, two files that would get one name on some system, a name that leads out of the
 archive's folder, a link whose target is not packed and a selection that is empty each stop the task
-with a message naming the file. A stopped task leaves no archive behind, not even an earlier one.
+with a message naming the file. A stopped task leaves no archive behind, not even an earlier one;
+only when CMake cannot be downloaded does an earlier one stay, since CMake is what deletes it.
 
 ## Where the rest is
 
