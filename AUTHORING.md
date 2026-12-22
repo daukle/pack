@@ -55,7 +55,7 @@ unpacker reads the uuencode form `begin-base64`, here holding a tar of numbered 
 - macOS takes the umask off a link's permissions, so a zip packed there held 755 where Linux writes 777.
   The first run on a Mac showed it; `/bin/chmod -h` sets them.
 - A listing tool shows what its system makes of a name: on macOS `cmake -E tar tv` prints `ö` as `o` and
-  an accent, whatever the archive holds. `test/reader` lists the archive's own bytes instead.
+  an accent, whatever the archive holds. `test/reader` lists the archive's own bytes instead. Unpacking with it writes such names to the disk too.
 - A CMake list splits at `;` and not inside brackets, so `look.lua` swaps both for control characters
   while names are in a list.
 - An owner's bits or a umask of the build machine must not matter, so each case packs again elsewhere
@@ -78,5 +78,7 @@ archive's digest, and both listings when they differ.
 
 `digest.txt` in a case is the archive's sha256 on **every** system. It moves only with the pinned
 CMake or on purpose: a change there means users' archives change.
+
+`digest-outside-windows.txt` is the same for a zip, on Linux and macOS.
 
 There is no `examples/` yet, since an example names a published release and there is none.

@@ -174,6 +174,10 @@ CMake it uses needs glibc on Linux, so it does not run on Alpine.
 Two names that differ only in how an accent is written (one character, or a letter and an accent) are
 not refused, and macOS holds one of them.
 
+Some unpackers on macOS write an accented name with the letter and the accent apart, whatever the
+archive holds. The Finder and every program that opens the file by its name work as before; a script
+that compares names byte by byte sees another one.
+
 The `tar.exe` of Windows leaves out a file whose name its code page does not have, such as `日本.txt`
 in Europe, and says so. That is so for any tar; a `zip` opened in the Explorer or by `Expand-Archive`
 is unpacked whole.
