@@ -1,0 +1,10 @@
+schema = 1
+project = "daukle/pack-unit"
+version = "1.0.0"
+
+[modules]
+
+[plugins]
+unit = "./plugins"
+
+[toolchains.unit]

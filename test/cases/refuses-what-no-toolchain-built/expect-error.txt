@@ -1,0 +1,1 @@
+"libx.a" of toolchain "cmake" is not there. A file another task builds needs that task in dependsOn of "pack:archives"
