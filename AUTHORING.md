@@ -2,14 +2,19 @@
 
 | file | does |
 | --- | --- |
-| `plugin.lua` | the task: read the manifest, provision CMake, pack each archive |
+| `plugin.lua` | the task, in its order: clear the output folder, read the manifest, look, judge, pack, place |
+| `lib/output.lua` | deletes earlier archives before anything can fail, and renames the new ones into place once all are whole |
 | `lib/selection.lua` | checks `archives` and answers what to pack, or a problem |
-| `lib/recipe.lua` | writes `layout.cmake`, the script that copies the files into place and refuses what it finds wrong, and cpack's configuration |
-| `lib/tar.lua` | tar headers, padding, order and base64 |
-| `lib/assembly.lua` | turns the laid out files into the script that joins and compresses a tar |
+| `lib/look.lua` | the CMake script that writes down what the files are; it judges only what Lua cannot see |
+| `lib/contents.lua` | judges what was found: exclusions, programs, clashes, links |
+| `lib/names.lua`, `lib/casefold.lua` | names Windows cannot hold; capitals beyond ASCII |
+| `lib/tar.lua`, `lib/assembly.lua` | tar headers; the script that joins them with the files and compresses |
+| `lib/zip.lua` | cpack's configuration, and the script cpack runs to lay the files out in its own folder |
+| `lib/script.lua` | CMake quoting and the head of every script |
 | `lib/cmake.lua` | the pinned CMake |
 
-Each archive's scripts and laid out files stay in `build/daukle/pack/recipes/<number>/`.
+What Lua can decide it decides, since only that has unit tests. Each archive's scripts stay in
+`build/daukle/pack/recipes/<number>/`, those of the first and last step in `steps/`.
 
 ## What core lacks, and what stands in for it
 
@@ -19,9 +24,10 @@ and `daukle.write` takes text), reads a link's target or tells a program from an
 Windows `daukle.list` answers in the ANSI code page, so a name outside it does not match the manifest,
 which is UTF-8.
 
-So the files are looked at, copied and compressed by a provisioned CMake. The tool of the host was not
+So the files are looked at, joined and compressed by a provisioned CMake. The tool of the host was not
 an option: Windows, macOS and Linux have three different `tar`, and Linux may have no `zip`. A verb
-`daukle.pack` in core would replace `recipe`, `assembly`, `tar` and `cmake`.
+`daukle.pack` in core would replace `look`, `assembly`, `tar`, `zip`, `output`, `script` and `cmake`.
+There is no `print` either, so a warning is a `message(NOTICE)` of the last script, run uncaptured.
 
 ## Why the tar is written here and the zip is not
 
@@ -46,6 +52,8 @@ unpacker reads the uuencode form `begin-base64`, here holding a tar of numbered 
 - `file(CREATE_LINK)` on Windows makes a link to a file unless the target is a folder seen from the
   working directory, hence `cmake -E create_symlink` run in the link's own folder. The link needs `\`
   to work there and the archive needs `/`.
+- A CMake list splits at `;` and not inside brackets, so `look.lua` swaps both for control characters
+  while names are in a list.
 - An owner's bits or a umask of the build machine must not matter, so each case packs again elsewhere
   under `umask 077`.
 
