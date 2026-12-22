@@ -99,13 +99,16 @@ cmake_of_the_plugin() {
   done
 }
 
+# The archive's own bytes, read by test/reader on every system alike.
 list_members() {
-  TZ=UTC0 "$(cmake_of_the_plugin)" -E tar tvf "$1" | tr -d '\r' | awk '{
-    head = $1 " " $3 "/" $4 " " $8 "-" $7 "-" ($6 + 0)
-    for (field = 1; field <= 8; field++) sub(/^ *[^ ]+/, "")
-    sub(/^ /, "")
-    print head " " $0
-  }'
+  rm -rf "$1/reader"
+  cp -R "$root/test/reader" "$1/reader"
+  case $2 in
+    *.tar.gz) gunzip -c "$1/$2" ;;
+    *) cat "$1/$2" ;;
+  esac | od -An -v -tx1 >"$1/reader/archive.hex"
+  (cd "$1/reader" && "$daukle" reader:list >stdout.txt 2>stderr.txt) || show_output_of "$1/reader"
+  cat "$1/reader/build/daukle/reader/listing.txt"
 }
 
 # Windows keeps no permissions, so only a name ending in .exe is a program there, and in a zip
@@ -156,8 +159,17 @@ check_error() {
 
 check_listing() {
   sed -e "s/{os}/$os/" -e "s/{arch}/$arch/" "$2/listing.txt" | listing_on_this_host "$3" >"$1/wanted.txt"
-  list_members "$1/$3" >"$1/found.txt"
-  diff "$1/wanted.txt" "$1/found.txt" >&2
+  list_members "$1" "$3" >"$1/found.txt"
+  cmp -s "$1/wanted.txt" "$1/found.txt" && return
+  show_listing "wanted" "$1/wanted.txt"
+  show_listing "found" "$1/found.txt"
+  return 1
+}
+
+# cat -v spells every byte beyond ASCII, so that two spellings of one letter look different.
+show_listing() {
+  echo "--- $1 ---" >&2
+  cat -v "$2" >&2
 }
 
 sha256_of() {
@@ -189,12 +201,14 @@ check_archive() {
     fail "$name" "the warning is missing, or there where it should not be"
     return
   fi
-  if [ -f "$case_dir/listing.txt" ] && ! check_listing "$sandbox" "$case_dir" "$archive"; then
-    fail "$name" "the members differ from listing.txt"
+  digest=$(sha256_of "$sandbox/$archive")
+  echo "$name: $digest"
+  if [ -f "$case_dir/digest.txt" ] && [ "$digest" != "$(cat "$case_dir/digest.txt")" ]; then
+    fail "$name" "the digest is not $(cat "$case_dir/digest.txt")"
     return
   fi
-  if [ -f "$case_dir/digest.txt" ] && ! sha256_of "$sandbox/$archive" | diff "$case_dir/digest.txt" - >&2; then
-    fail "$name" "the digest differs from digest.txt"
+  if [ -f "$case_dir/listing.txt" ] && ! check_listing "$sandbox" "$case_dir" "$archive"; then
+    fail "$name" "the members differ from listing.txt"
     return
   fi
   if ! check_contents "$sandbox" "$case_dir" "$archive"; then

@@ -46,8 +46,8 @@ local function script_folder(context, tools, path)
 end
 
 local PACKERS = {
-  ["zip"] = function(folder, archive, members)
-    folder.write("lay.cmake", zip.lay(archive, members))
+  ["zip"] = function(folder, archive, members, host)
+    folder.write("lay.cmake", zip.lay(archive, members, host))
     folder.write("zip.cmake", zip.CONFIGURATION)
     folder.run_cpack("zip.cmake")
   end,
@@ -62,7 +62,7 @@ local function pack(folder, archive, context, warnings)
   folder.run("look.cmake", look.write(archive, context.name))
   local judged, problem = contents.judge(archive, look.read(folder.read("found.txt")), context.host)
   raise(problem)
-  PACKERS[archive.format](folder, archive, judged.members)
+  PACKERS[archive.format](folder, archive, judged.members, context.host)
   for _, warning in ipairs(judged.warnings) do warnings[#warnings + 1] = archive.label .. ": " .. warning end
 end
 

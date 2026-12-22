@@ -52,6 +52,10 @@ unpacker reads the uuencode form `begin-base64`, here holding a tar of numbered 
 - `file(CREATE_LINK)` on Windows makes a link to a file unless the target is a folder seen from the
   working directory, hence `cmake -E create_symlink` run in the link's own folder. The link needs `\`
   to work there and the archive needs `/`.
+- macOS takes the umask off a link's permissions, so a zip packed there held 755 where Linux writes 777.
+  The first run on a Mac showed it; `/bin/chmod -h` sets them.
+- A listing tool shows what its system makes of a name: on macOS `cmake -E tar tv` prints `ö` as `o` and
+  an accent, whatever the archive holds. `test/reader` lists the archive's own bytes instead.
 - A CMake list splits at `;` and not inside brackets, so `look.lua` swaps both for control characters
   while names are in a list.
 - An owner's bits or a umask of the build machine must not matter, so each case packs again elsewhere
@@ -68,6 +72,9 @@ test/pins.sh
 `test/cases.sh` runs the unit suite (`test/unit`, a daukle project whose task calls `lib/`) and then
 every case; its head says what a case holds. The first run downloads CMake into `test/.cache` unless
 `DAUKLE_CACHE_DIR` names another cache. Two runs share `test/.work`, so run one at a time.
+
+`test/reader` is a daukle project that lists an archive for `listing.txt`. The runner prints each
+archive's digest, and both listings when they differ.
 
 `digest.txt` in a case is the archive's sha256 on **every** system. It moves only with the pinned
 CMake or on purpose: a change there means users' archives change.
