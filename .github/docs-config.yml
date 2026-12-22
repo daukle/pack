@@ -1,0 +1,2 @@
+kind: generic
+description: The packing toolchain for daukle. It packs finished build files into one zip or tar.gz for a release, with the same bytes on every run, executables and symbolic links kept, and a name that carries the version, the system and the architecture.

@@ -1,0 +1,1 @@
+"libx.so" is a link to "libx.so.1", which leads to nothing in the archive

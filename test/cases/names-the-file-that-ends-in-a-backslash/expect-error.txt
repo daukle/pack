@@ -1,0 +1,1 @@
+"app": "src/a\" cannot be placed at "src/a\", a name Windows cannot hold

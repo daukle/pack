@@ -1,0 +1,1 @@
+"one" is a file, and only a directory can be placed at "."

@@ -1,0 +1,11 @@
+drwxr-xr-x 0/0 1980-Jan-1 app/
+drwxr-xr-x 0/0 1980-Jan-1 app/lib/
+lrwxrwxrwx 0/0 1980-Jan-1 app/lib/libx.so -> libx.so.1
+lrwxrwxrwx 0/0 1980-Jan-1 app/lib/libx.so.1 -> libx.so.1.2.0
+-rwxr-xr-x 0/0 1980-Jan-1 app/lib/libx.so.1.2.0
+drwxr-xr-x 0/0 1980-Jan-1 app/tree/
+lrwxrwxrwx 0/0 1980-Jan-1 app/tree/deep -> versions/a
+drwxr-xr-x 0/0 1980-Jan-1 app/tree/versions/
+drwxr-xr-x 0/0 1980-Jan-1 app/tree/versions/a/
+-rw-r--r-- 0/0 1980-Jan-1 app/tree/versions/a/file
+lrwxrwxrwx 0/0 1980-Jan-1 app/tree/versions/current -> a

@@ -1,0 +1,1 @@
+"link" is a link, and "program" is said of the file it leads to

@@ -1,0 +1,10 @@
+schema = 1
+project = "daukle/pack-reader"
+version = "1.0.0"
+
+[modules]
+
+[plugins]
+reader = "./plugins/plugin.lua"
+
+[toolchains.reader]

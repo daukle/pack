@@ -1,0 +1,1 @@
+"a" is a file, and "exclude" is for a directory
