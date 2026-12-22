@@ -116,8 +116,10 @@ dependsOn = ["pack:archives"]
 One list serves every system because the archive above names its `format`. Without it Windows writes
 a `zip`, and this list names none.
 
-The output folder never holds an archive of an earlier run or a half one: `pack:archives` deletes what
-is there first, and puts the new archives there once all of them are whole.
+`pack:archives` first deletes the archives an earlier run left, and puts the new ones there once all of
+them are whole, so a half one is never there. **An earlier archive stays in one case**: CMake, which
+does the deleting, cannot be downloaded. The task fails then, and a publisher with the `dependsOn` above
+stops with it. One without it publishes the old archive.
 
 ## What is refused
 
@@ -161,6 +163,10 @@ to the byte on every system.
 program, and the archive would follow.
 
 ## What it does not do
+
+**It holds no name another system cannot**, not even in an archive for one system. So Linux headers
+(`xt_DSCP.h` beside `xt_dscp.h`) and Perl's man pages (`A::B.3pm`) cannot be packed: leave them out with
+`exclude`.
 
 It writes no checksums, signs nothing and packs for no other system than the one it runs on. The
 CMake it uses needs glibc on Linux, so it does not run on Alpine.

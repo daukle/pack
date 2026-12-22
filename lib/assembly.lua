@@ -16,7 +16,7 @@ local function pieces_and_files(members)
   for _, member in ipairs(members) do
     pending = pending .. tar.header(member)
     if member.kind == "file" or member.kind == "program" then
-      pieces[#pieces + 1], files[#files + 1] = pending, member.source
+      pieces[#pieces + 1], files[#files + 1] = pending, member
       bytes = bytes + #pending + member.size
       pending = tar.padding(member.size)
     end
@@ -42,7 +42,7 @@ local function joined_in_batches(folder, piece_count, files)
   local batches, batch, length = {}, "", 0
   for index = 1, piece_count do
     local names = " " .. folder .. "/pieces/" .. index
-    if files[index] ~= nil then names = names .. " " .. script.quote(files[index]) end
+    if files[index] ~= nil then names = names .. " " .. script.quote(files[index].source) end
     if length > 0 and length + #names > COMMAND_BYTES then
       batches[#batches + 1], batch, length = batch, "", 0
     end
@@ -57,8 +57,26 @@ local function join_line(names, output)
          .. '" WORKING_DIRECTORY "${DERIVED}" COMMAND_ERROR_IS_FATAL ANY)\n'
 end
 
+--- @implNote sizes are asked again once the files are joined: two that changed can leave the total as it was.
+local CHECK_SIZE = [==[
+function(check_size source size shown)
+  if(EXISTS "${DERIVED}/${source}")
+    file(SIZE "${DERIVED}/${source}" now)
+  endif()
+  if(NOT "${now}" STREQUAL size)
+    refuse("${LABEL}: ${shown} changed while it was packed")
+  endif()
+endfunction()
+
+]==]
+
+local function check_line(member)
+  return "check_size(" .. script.quote(member.source) .. string.format(" %d ", member.size)
+         .. script.quote(member.shown) .. ")\n"
+end
+
 local function join_script(archive, folder, piece_count, files, bytes)
-  local lines = { script.HEAD, script.set_line("LABEL", archive.label),
+  local lines = { script.HEAD, script.set_line("LABEL", archive.label), CHECK_SIZE,
                   'file(ARCHIVE_EXTRACT INPUT "${HERE}/pieces.txt" DESTINATION "${HERE}/pieces")\n' }
   local parts = ""
   for index, names in ipairs(joined_in_batches(folder, piece_count, files)) do
@@ -66,6 +84,7 @@ local function join_script(archive, folder, piece_count, files, bytes)
     parts = parts .. " " .. folder .. "/pieces/part" .. index
   end
   lines[#lines + 1] = join_line(parts, "archive.tar")
+  for _, member in ipairs(files) do lines[#lines + 1] = check_line(member) end
   lines[#lines + 1] = 'file(SIZE "${HERE}/archive.tar" size)\nif(NOT size EQUAL ' .. string.format("%d", bytes) .. ")\n"
                       .. '  refuse("${LABEL}: a file changed while it was packed")\nendif()\n'
   lines[#lines + 1] = 'file(ARCHIVE_CREATE OUTPUT "${HERE}/archive.tar.gz" PATHS "${HERE}/archive.tar"'

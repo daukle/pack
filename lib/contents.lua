@@ -15,14 +15,12 @@ local function is_within(name, folder)
   return name == folder or name:sub(1, #folder + 1) == folder .. "/"
 end
 
-local function exclusion_of(file, name, used)
-  for index, excluded in ipairs(file.exclude) do
-    if is_within(name, excluded) then
-      used[index] = true
-      return true
-    end
+local function is_excluded(file, name, used)
+  local excluded = false
+  for index, each in ipairs(file.exclude) do
+    if is_within(name, each) then used[index], excluded = true, true end
   end
-  return false
+  return excluded
 end
 
 local function kind_of(file, found, place, host)
@@ -54,7 +52,8 @@ local function add_directory(members, file, found, host)
   if #found == 1 then return shown .. " is a directory with no file in it" end
   local used, before = {}, #members
   for index = 2, #found do
-    if not exclusion_of(file, found[index].name, used) then
+    local excluded = is_excluded(file, found[index].name, used)
+    if not excluded and found[index].kind ~= "emptyfolder" then
       members[#members + 1] = member_of(file, found[index], host)
     end
   end
@@ -70,6 +69,9 @@ local function add_file(members, file, found, host)
   local shown = '"' .. file.path .. '"' .. file.owner
   if file.place == "" then return shown .. ' is a file, and only a directory can be placed at "."' end
   if #file.exclude > 0 then return shown .. ' is a file, and "exclude" is for a directory' end
+  if found.kind == "link" and file.program ~= nil then
+    return shown .. ' is a link, and "program" is said of the file it leads to'
+  end
   members[#members + 1] = member_of(file, found, host)
 end
 
@@ -111,7 +113,7 @@ local function clash_problem(members)
 end
 
 local function tree_of(members, top)
-  local tree = { [""] = {} }
+  local tree = { [""] = { is_the_archive = top == "" } }
   for _, member in ipairs(members) do
     local place = joined(top, member.place)
     for _, way in ipairs(names_on_the_way(place)) do tree[way.name] = tree[way.name] or {} end
@@ -158,7 +160,7 @@ local function leads_somewhere(tree, folder, target)
       end
     end
   end
-  return true
+  return at ~= "" or tree[""].is_the_archive
 end
 
 local function link_problem(members, top)
