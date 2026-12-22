@@ -1,0 +1,6 @@
+drwxr-xr-x 0/0 1980-Jan-1 app/
+drwxr-xr-x 0/0 1980-Jan-1 app/src/
+drwxr-xr-x 0/0 1980-Jan-1 app/src/[in/
+-rw-r--r-- 0/0 1980-Jan-1 app/src/[in/c].x
+-rw-r--r-- 0/0 1980-Jan-1 app/src/a;b
+-rw-r--r-- 0/0 1980-Jan-1 app/src/d]e;f[g

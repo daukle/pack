@@ -1,0 +1,19 @@
+schema = 1
+project = "daukle/pack-case"
+version = "1.2.0"
+
+[modules]
+
+[plugins]
+pack = "./plugins/pack"
+maker = "./plugins/maker.lua"
+
+[toolchains.maker]
+
+[[toolchains.pack.archives]]
+name = "app"
+format = "tar.gz"
+files = [{ toolchain = "maker", path = "out/made.txt", as = "made.txt" }]
+
+[tasks."pack:archives"]
+dependsOn = ["maker:make"]

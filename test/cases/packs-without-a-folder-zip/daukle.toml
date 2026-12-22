@@ -1,0 +1,14 @@
+schema = 1
+project = "daukle/pack-case"
+version = "1.2.0"
+
+[modules]
+
+[plugins]
+pack = "./plugins/pack"
+
+[[toolchains.pack.archives]]
+name = "app"
+format = "zip"
+folder = "."
+files = [{ path = "a" }, { path = "lib/b" }]

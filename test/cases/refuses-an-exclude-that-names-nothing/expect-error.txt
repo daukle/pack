@@ -1,0 +1,1 @@
+"exclude" of "src" names "skpi", and nothing of that name is in it

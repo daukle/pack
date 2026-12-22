@@ -1,0 +1,17 @@
+schema = 1
+project = "daukle/pack-case"
+version = "1.2.0"
+
+[modules]
+
+[plugins]
+pack = "./plugins/pack"
+
+[toolchains.release]
+toolchain = "pack"
+dir = "part"
+
+[[toolchains.release.archives]]
+name = "part"
+format = "tar.gz"
+files = [{ path = "notes" }]

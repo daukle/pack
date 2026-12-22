@@ -1,0 +1,11 @@
+drwxr-xr-x 0/0 1980-Jan-1 app-1.2.0/
+drwxr-xr-x 0/0 1980-Jan-1 app-1.2.0/bin/
+-rwxr-xr-x 0/0 1980-Jan-1 app-1.2.0/bin/tool.exe
+drwxr-xr-x 0/0 1980-Jan-1 app-1.2.0/include/
+drwxr-xr-x 0/0 1980-Jan-1 app-1.2.0/include/app/
+-rw-r--r-- 0/0 1980-Jan-1 app-1.2.0/include/app/app.h
+-rw-r--r-- 0/0 1980-Jan-1 app-1.2.0/include/app/größe [1].h
+drwxr-xr-x 0/0 1980-Jan-1 app-1.2.0/lib/
+-rw-r--r-- 0/0 1980-Jan-1 app-1.2.0/lib/libapp.a
+drwxr-xr-x 0/0 1980-Jan-1 app-1.2.0/Über uns/
+-rw-r--r-- 0/0 1980-Jan-1 app-1.2.0/Über uns/read me.txt
