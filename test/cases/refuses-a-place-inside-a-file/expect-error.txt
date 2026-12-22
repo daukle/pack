@@ -1,1 +1,1 @@
-"two" cannot be placed at "lib/two"
+"one" at "lib" and "two" at "lib/two"

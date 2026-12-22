@@ -77,16 +77,17 @@ local function folders_above(place)
   return folders
 end
 
---- The members below the folder `top`, with every folder they need, in the order of their bytes.
+--- The members below the folder `top`, or below none where it is empty, with every folder they need, in the order of their bytes.
 local function with_directories(members, top)
   local all, added = {}, {}
   for _, member in ipairs(members) do
-    local place = top .. "/" .. member.place
+    local place = top == "" and member.place or top .. "/" .. member.place
     for _, folder in ipairs(folders_above(place)) do
       if not added[folder] then all[#all + 1] = { kind = "directory", place = folder, size = 0 } end
       added[folder] = true
     end
-    all[#all + 1] = { kind = member.kind, place = place, size = member.size, target = member.target }
+    all[#all + 1] = { kind = member.kind, place = place, size = member.size, target = member.target,
+                       source = member.source }
   end
   table.sort(all, function(one, other) return one.place < other.place end)
   return all

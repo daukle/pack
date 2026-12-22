@@ -4,11 +4,14 @@ daukle.toolchain{ name = "unit", generate = function() return {} end }
 
 local SUITES = {
   selection_test = daukle.require("tests/selection_test"),
-  recipe_test = daukle.require("tests/recipe_test"),
+  names_test = daukle.require("tests/names_test"),
+  contents_test = daukle.require("tests/contents_test"),
+  script_test = daukle.require("tests/script_test"),
   tar_test = daukle.require("tests/tar_test"),
   cmake_test = daukle.require("tests/cmake_test"),
 }
-local SUITE_ORDER = { "selection_test", "recipe_test", "tar_test", "cmake_test" }
+local SUITE_ORDER = { "selection_test", "names_test", "contents_test", "script_test", "tar_test",
+                      "cmake_test" }
 
 daukle.task{
   name = "unit:test",

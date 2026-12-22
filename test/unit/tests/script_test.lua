@@ -1,8 +1,8 @@
-local recipe = daukle.require("lib/recipe")
+local script = daukle.require("lib/script")
 local expect = daukle.require("tests/expect")
 
 local function quotes(text, wanted)
-  return { name = "quotes " .. text, check = function() return expect.equal(recipe.quote(text), wanted) end }
+  return { name = "quotes " .. text, check = function() return expect.equal(script.quote(text), wanted) end }
 end
 
 return {
