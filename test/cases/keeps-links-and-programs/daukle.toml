@@ -1,0 +1,18 @@
+schema = 1
+project = "daukle/pack-case"
+version = "1.2.0"
+
+[modules]
+
+[plugins]
+pack = "./plugins/pack"
+
+[[toolchains.pack.archives]]
+name = "app"
+format = "tar.gz"
+files = [
+  { path = "out/libx.so", as = "lib/libx.so" },
+  { path = "out/libx.so.1", as = "lib/libx.so.1" },
+  { path = "out/libx.so.1.2.0", as = "lib/libx.so.1.2.0" },
+  { path = "tree" },
+]

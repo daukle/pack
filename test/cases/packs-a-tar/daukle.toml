@@ -1,0 +1,18 @@
+schema = 1
+project = "daukle/pack-case"
+version = "1.2.0"
+
+[modules]
+
+[plugins]
+pack = "./plugins/pack"
+
+[[toolchains.pack.archives]]
+name = "app-{version}"
+format = "tar.gz"
+files = [
+  { path = "out/tool.exe", as = "bin/tool.exe" },
+  { path = "include" },
+  { path = "out/libapp.a", as = "lib/libapp.a" },
+  { path = "docs/read me.txt", as = "Über uns/read me.txt" },
+]
