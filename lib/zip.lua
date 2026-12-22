@@ -31,6 +31,9 @@ function(lay_link target shown place)
   if(NOT failure STREQUAL "0")
     refuse("${LABEL}: ${shown} is a link, and this account may not create one here: ${reason}")
   endif()
+  if(LINK_MODE_COMMAND)
+    execute_process(COMMAND ${LINK_MODE_COMMAND} "${CMAKE_INSTALL_PREFIX}/${place}" COMMAND_ERROR_IS_FATAL ANY)
+  endif()
 endfunction()
 
 ]==]
@@ -44,6 +47,12 @@ local PERMISSIONS = {
   file = " OWNER_READ OWNER_WRITE GROUP_READ WORLD_READ",
   program = " OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE",
 }
+
+--- @implNote only macOS gives a link permissions of its own, less what the umask takes, and CMake's
+--- file(CHMOD) follows a link. Its own chmod does not with -h.
+local function link_mode_line(host)
+  return "set(LINK_MODE_COMMAND" .. (host.os == "macos" and " /bin/chmod -h 777" or "") .. ")\n"
+end
 
 local CONFIGURATION = [==[
 set(CPACK_GENERATOR ZIP)
@@ -65,14 +74,14 @@ local function lay_line(archive, member)
   return "lay_file(" .. script.quote(member.source) .. ending .. PERMISSIONS[member.kind] .. ")\n"
 end
 
-local function lay(archive, members)
+local function lay(archive, members, host)
   local files, links = {}, {}
   for _, member in ipairs(members) do
     local lines = member.kind == "link" and links or files
     lines[#lines + 1] = lay_line(archive, member)
   end
-  return script.HEAD .. script.set_line("LABEL", archive.label) .. FUNCTIONS .. table.concat(files)
-         .. table.concat(links) .. FINISH
+  return script.HEAD .. script.set_line("LABEL", archive.label) .. link_mode_line(host) .. FUNCTIONS
+         .. table.concat(files) .. table.concat(links) .. FINISH
 end
 
 return { lay = lay, CONFIGURATION = CONFIGURATION }
