@@ -11,6 +11,7 @@
 #   listing.txt       that archive's members in order: mode, owner, date, name
 #   instance          the toolchain instance that packs, where it is not named "pack"
 #   digest.txt        that archive's sha256, which is one on every host
+#   digest-outside-windows.txt  the same for a zip, where Windows cannot hold the permissions
 #   expected/         that archive's files, compared byte for byte
 #   absent.txt        files that must not be in the output folder afterwards, refused or not
 #   warning-on-windows.txt  what the run must say on Windows and must not say elsewhere
@@ -69,7 +70,7 @@ place_project() {
   mkdir -p "$2"
   cp -R "$1/." "$2"
   rm -rf "$2/expected" "$2/expect-error.txt" "$2/archive.txt" "$2/listing.txt" \
-         "$2/digest.txt" "$2/absent.txt" "$2/warning-on-windows.txt"
+         "$2/digest.txt" "$2/digest-outside-windows.txt" "$2/absent.txt" "$2/warning-on-windows.txt"
   mkdir -p "$2/plugins/pack"
   cp "$root/plugin.lua" "$2/plugins/pack/plugin.lua"
   cp -R "$root/lib" "$2/plugins/pack/lib"
@@ -176,11 +177,32 @@ sha256_of() {
   "$(cmake_of_the_plugin)" -E sha256sum "$1" | cut -d' ' -f1
 }
 
+digest_wanted() {
+  if [ -f "$1/digest.txt" ]; then
+    cat "$1/digest.txt"
+  elif [ -f "$1/digest-outside-windows.txt" ] && [ "$os" != windows ]; then
+    cat "$1/digest-outside-windows.txt"
+  fi
+}
+
+count_files() {
+  (cd "$1" && find . ! -type d) | wc -l
+}
+
+# Each file is asked for by its name, and not the names compared: on macOS unpacking takes accented
+# letters apart, and the file is still found by the name in the archive.
 check_contents() {
   [ -d "$2/expected" ] || return 0
   mkdir -p "$1/unpacked"
   (cd "$1/unpacked" && "$(cmake_of_the_plugin)" -E tar xf "../$3")
-  diff -r "$2/expected" "$1/unpacked" >&2
+  (cd "$2/expected" && find . -type f) >"$1/expected.txt"
+  while IFS= read -r file; do
+    cmp "$2/expected/$file" "$1/unpacked/$file" >&2 || return 1
+  done <"$1/expected.txt"
+  if [ "$(count_files "$2/expected")" -ne "$(count_files "$1/unpacked")" ]; then
+    (cd "$1/unpacked" && find . ! -type d) >&2
+    return 1
+  fi
 }
 
 check_archive() {
@@ -203,8 +225,9 @@ check_archive() {
   fi
   digest=$(sha256_of "$sandbox/$archive")
   echo "$name: $digest"
-  if [ -f "$case_dir/digest.txt" ] && [ "$digest" != "$(cat "$case_dir/digest.txt")" ]; then
-    fail "$name" "the digest is not $(cat "$case_dir/digest.txt")"
+  wanted=$(digest_wanted "$case_dir")
+  if [ -n "$wanted" ] && [ "$digest" != "$wanted" ]; then
+    fail "$name" "the digest is not $wanted"
     return
   fi
   if [ -f "$case_dir/listing.txt" ] && ! check_listing "$sandbox" "$case_dir" "$archive"; then
