@@ -1,8 +1,11 @@
 daukle.plugin{ api = 3, uses = { "provision", "exec", "write", "read" } }
 
 local selection = daukle.require("lib/selection")
-local recipe = daukle.require("lib/recipe")
+local look = daukle.require("lib/look")
+local contents = daukle.require("lib/contents")
 local assembly = daukle.require("lib/assembly")
+local zip = daukle.require("lib/zip")
+local output = daukle.require("lib/output")
 local cmake = daukle.require("lib/cmake")
 
 --- 1980-01-01 00:00 UTC, the earliest time a zip can hold. A zip holds local time, hence the zone.
@@ -20,51 +23,64 @@ local function provision_tools(host)
            cpack = root:tool(pick.tools .. "cpack" .. pick.suffix) }
 end
 
-local function recipe_folder(context, archive, index)
-  local folder = { path = "recipes/" .. index }
-  function folder.write(name, text) daukle.write{ path = folder.path .. "/" .. name, text = text } end
+--- A folder of the derived directory whose scripts are run, and which carries back why one refused.
+local function script_folder(context, tools, path)
+  local folder = { path = path }
+  function folder.write(name, text) daukle.write{ path = path .. "/" .. name, text = text } end
   function folder.read(name)
-    return daukle.read("build/daukle/" .. context.toolchain.name .. "/" .. folder.path .. "/" .. name)
+    return daukle.read("build/daukle/" .. context.toolchain.name .. "/" .. path .. "/" .. name)
   end
-  function folder.run(tool, argv)
+  local function run(tool, argv, capture)
     folder.write("problem.txt", "")
-    local result = daukle.exec(tool, argv, { check = false, capture = true, env = FIXED_TIME })
+    local result = daukle.exec(tool, argv, { check = false, capture = capture, env = FIXED_TIME })
     local problem = folder.read("problem.txt")
     if problem ~= "" then raise(problem) end
-    if result.code ~= 0 then raise(archive.label .. " could not be packed: " .. result.stderr) end
+    if result.code ~= 0 then raise("CMake failed: " .. (result.stderr or "see above")) end
   end
+  function folder.run(name, text, shown)
+    folder.write(name, text)
+    run(tools.cmake, { "-P", path .. "/" .. name }, not shown)
+  end
+  function folder.run_cpack(name) run(tools.cpack, { "--config", path .. "/" .. name }, true) end
   return folder
 end
 
-local function pack_a_zip(tools, archive, folder)
-  folder.write("zip.cmake", recipe.zip_configuration(archive))
-  folder.run(tools.cpack, { "--config", folder.path .. "/zip.cmake" })
-end
+local PACKERS = {
+  ["zip"] = function(folder, archive, members)
+    folder.write("lay.cmake", zip.lay(archive, members))
+    folder.write("zip.cmake", zip.CONFIGURATION)
+    folder.run_cpack("zip.cmake")
+  end,
+  ["tar.gz"] = function(folder, archive, members)
+    local plan = assembly.plan(archive, members, folder.path)
+    folder.write("pieces.txt", plan.pieces)
+    folder.run("join.cmake", plan.join)
+  end,
+}
 
-local function pack_a_tar(tools, archive, folder)
-  folder.run(tools.cmake, { "-E", "rm", "-rf", folder.path .. "/files", folder.path .. "/pieces" })
-  folder.run(tools.cmake, { "-P", folder.path .. "/layout.cmake" })
-  local plan = assembly.plan(archive, folder.read("members.txt"))
-  folder.write("pieces.txt", plan.pieces)
-  folder.write("join.cmake", plan.join)
-  folder.run(tools.cmake, { "-P", folder.path .. "/join.cmake" })
+local function pack(folder, archive, context, warnings)
+  folder.run("look.cmake", look.write(archive, context.name))
+  local judged, problem = contents.judge(archive, look.read(folder.read("found.txt")), context.host)
+  raise(problem)
+  PACKERS[archive.format](folder, archive, judged.members)
+  for _, warning in ipairs(judged.warnings) do warnings[#warnings + 1] = archive.label .. ": " .. warning end
 end
-
-local PACKERS = { ["zip"] = pack_a_zip, ["tar.gz"] = pack_a_tar }
 
 daukle.toolchain{ name = "pack", generate = function() return {} end }
 
 daukle.task{
   name = "pack:archives",
   run = function(context)
+    local tools = provision_tools(context.host)
+    script_folder(context, tools, "steps/clear").run("clear.cmake", output.CLEAR)
+
     local archives, problem = selection.read{ name = context.toolchain.name, config = context.toolchain.config,
                                               version = context.version, host = context.host, root = context.root }
     raise(problem)
-    local tools = provision_tools(context.host)
+    local warnings = {}
     for index, archive in ipairs(archives) do
-      local folder = recipe_folder(context, archive, index)
-      folder.write("layout.cmake", recipe.layout(archive, context.name))
-      PACKERS[archive.format](tools, archive, folder)
+      pack(script_folder(context, tools, "recipes/" .. index), archive, context, warnings)
     end
+    script_folder(context, tools, "steps/place").run("place.cmake", output.place(archives, warnings), true)
   end,
 }

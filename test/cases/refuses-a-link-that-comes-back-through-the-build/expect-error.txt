@@ -1,0 +1,1 @@
+"link" is a link to "../../files/app/a", which leads to nothing in the archive

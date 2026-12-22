@@ -1,0 +1,2 @@
+drwxr-xr-x 0/0 1980-Jan-1 package/
+-rw-r--r-- 0/0 1980-Jan-1 package/a

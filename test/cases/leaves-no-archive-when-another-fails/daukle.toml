@@ -1,0 +1,23 @@
+schema = 1
+project = "daukle/pack-case"
+version = "1.2.0"
+
+[modules]
+
+[plugins]
+pack = "./plugins/pack"
+
+[[toolchains.pack.archives]]
+name = "app"
+format = "tar.gz"
+files = [{ path = "a" }]
+
+[[toolchains.pack.archives]]
+name = "second"
+format = "zip"
+files = [{ path = "a" }]
+
+[[toolchains.pack.archives]]
+name = "third"
+format = "tar.gz"
+files = [{ path = "gone" }]

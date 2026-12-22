@@ -1,10 +1,10 @@
---- Puts a tar together from the headers Lua wrote and the files CMake laid out.
+--- Puts a tar together from the headers Lua wrote and the project's files.
 ---
 --- @implNote core reads and writes text only, so no byte of a tar can pass through Lua. The headers
 --- go out as base64, which CMake's own unpacker reads (a tar of numbered pieces in the uuencode
 --- form), and `cmake -E cat` joins the pieces and the files.
 
-local recipe = daukle.require("lib/recipe")
+local script = daukle.require("lib/script")
 local tar = daukle.require("lib/tar")
 
 local LINE_BYTES = 57
@@ -12,16 +12,17 @@ local LINE_BYTES = 57
 local COMMAND_BYTES = 8000
 
 local function pieces_and_files(members)
-  local pieces, files, pending = {}, {}, ""
+  local pieces, files, pending, bytes = {}, {}, "", 0
   for _, member in ipairs(members) do
     pending = pending .. tar.header(member)
     if member.kind == "file" or member.kind == "program" then
-      pieces[#pieces + 1], files[#files + 1] = pending, member.place
+      pieces[#pieces + 1], files[#files + 1] = pending, member.source
+      bytes = bytes + #pending + member.size
       pending = tar.padding(member.size)
     end
   end
   pieces[#pieces + 1] = pending .. tar.END
-  return pieces, files
+  return pieces, files, bytes + #pieces[#pieces]
 end
 
 local function encoded(pieces)
@@ -37,11 +38,11 @@ local function encoded(pieces)
   return table.concat(lines, "\n") .. "\n====\n"
 end
 
-local function joined_in_batches(piece_count, files)
+local function joined_in_batches(folder, piece_count, files)
   local batches, batch, length = {}, "", 0
   for index = 1, piece_count do
-    local names = " " .. recipe.quote("pieces/" .. index)
-    if files[index] ~= nil then names = names .. " " .. recipe.quote("files/" .. files[index]) end
+    local names = " " .. folder .. "/pieces/" .. index
+    if files[index] ~= nil then names = names .. " " .. script.quote(files[index]) end
     if length > 0 and length + #names > COMMAND_BYTES then
       batches[#batches + 1], batch, length = batch, "", 0
     end
@@ -52,40 +53,29 @@ local function joined_in_batches(piece_count, files)
 end
 
 local function join_line(names, output)
-  return 'execute_process(COMMAND "${CMAKE_COMMAND}" -E cat' .. names .. "\n  OUTPUT_FILE " .. output
-         .. ' WORKING_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}" COMMAND_ERROR_IS_FATAL ANY)\n'
+  return 'execute_process(COMMAND "${CMAKE_COMMAND}" -E cat' .. names .. '\n  OUTPUT_FILE "${HERE}/' .. output
+         .. '" WORKING_DIRECTORY "${DERIVED}" COMMAND_ERROR_IS_FATAL ANY)\n'
 end
 
-local function join_script(archive, piece_count, files)
-  local lines = { "cmake_policy(VERSION 4.0)\n",
-                  'file(ARCHIVE_EXTRACT INPUT "${CMAKE_CURRENT_LIST_DIR}/pieces.txt"',
-                  ' DESTINATION "${CMAKE_CURRENT_LIST_DIR}/pieces")\n' }
+local function join_script(archive, folder, piece_count, files, bytes)
+  local lines = { script.HEAD, script.set_line("LABEL", archive.label),
+                  'file(ARCHIVE_EXTRACT INPUT "${HERE}/pieces.txt" DESTINATION "${HERE}/pieces")\n' }
   local parts = ""
-  for index, names in ipairs(joined_in_batches(piece_count, files)) do
+  for index, names in ipairs(joined_in_batches(folder, piece_count, files)) do
     lines[#lines + 1] = join_line(names, "pieces/part" .. index)
-    parts = parts .. " pieces/part" .. index
+    parts = parts .. " " .. folder .. "/pieces/part" .. index
   end
   lines[#lines + 1] = join_line(parts, "archive.tar")
-  lines[#lines + 1] = recipe.set_line("NAME", archive.name .. ".tar.gz")
-  lines[#lines + 1] = 'file(ARCHIVE_CREATE OUTPUT "${CMAKE_CURRENT_LIST_DIR}/../../${NAME}"\n'
-                      .. '     PATHS "${CMAKE_CURRENT_LIST_DIR}/archive.tar" FORMAT raw COMPRESSION GZip)\n'
+  lines[#lines + 1] = 'file(SIZE "${HERE}/archive.tar" size)\nif(NOT size EQUAL ' .. string.format("%d", bytes) .. ")\n"
+                      .. '  refuse("${LABEL}: a file changed while it was packed")\nendif()\n'
+  lines[#lines + 1] = 'file(ARCHIVE_CREATE OUTPUT "${HERE}/archive.tar.gz" PATHS "${HERE}/archive.tar"'
+                      .. " FORMAT raw COMPRESSION GZip)\n"
   return table.concat(lines)
 end
 
---- Reads members.txt, which layout.cmake wrote: kind, size, place and a link's target on each line.
---- @implNote CMake ends a line with CR LF on Windows, and a CR kept here ends up in the header.
-local function read_members(text)
-  local members = {}
-  for kind, size, place, target in text:gmatch("(%l+)\t(%d+)\t([^\t]*)\t([^\r\n]*)\r?\n") do
-    members[#members + 1] = { kind = kind, size = math.tointeger(tonumber(size)), place = place, target = target }
-  end
-  return members
-end
-
-local function plan(archive, members_text)
-  local members = tar.with_directories(read_members(members_text), archive.name)
-  local pieces, files = pieces_and_files(members)
-  return { pieces = encoded(pieces), join = join_script(archive, #pieces, files) }
+local function plan(archive, members, folder)
+  local pieces, files, bytes = pieces_and_files(tar.with_directories(members, archive.folder))
+  return { pieces = encoded(pieces), join = join_script(archive, folder, #pieces, files, bytes) }
 end
 
 return { plan = plan }

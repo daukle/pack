@@ -1,0 +1,1 @@
+"exclude" of "src" leaves no file
