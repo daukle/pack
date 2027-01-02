@@ -1,4 +1,4 @@
 # The daukle checkout the harness builds against, at the ROOT only.
-/.daukle/
+/siblings/
 test/.work/
 test/.cache/
